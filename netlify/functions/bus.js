@@ -1,8 +1,8 @@
-// Haalt de vertrektijden van een haltepagina op (9292.nl of ovspot.nl) en geeft ze als JSON terug.
+// Haalt de vertrektijden van een haltepagina op (9292.nl, ovspot.nl of publicvoyage.com) en geeft ze als JSON terug.
 // Aanroep: /.netlify/functions/bus?url=https://9292.nl/s-gravendeel/bushalte-maasdamseweg
 // Voeg &debug=1 toe om te zien wat er is gevonden.
 
-const ALLOWED = /^(www\.|mobiel\.)?(9292\.nl|ovspot\.nl)$/;
+const ALLOWED = /^(www\.|mobiel\.)?(9292\.nl|ovspot\.nl|publicvoyage\.com)$/;
 const TIME = /\b(?:[01]?\d|2[0-3]):[0-5]\d\b/g;
 
 function json(status, body) {
@@ -66,29 +66,60 @@ function parseOvspot(t) {
   return out;
 }
 
+// 4) PublicVoyage:  "Gepland: 06:10 Actueel: 06:12 Rijd vandaag Lijn 166: Dordrecht CS Dienst info: ..."
+function parsePublicVoyage(t) {
+  const out = [];
+  const re = /Gepland:\s*(\d{1,2}:\d{2})\s*Actueel:\s*(\d{1,2}:\d{2})(?:(?!Gepland:)[\s\S])*?Lijn\s+(\S+?):\s*(.+?)\s+Dienst info:/g;
+  let m;
+  while ((m = re.exec(t))) {
+    out.push({ planned: m[1], expected: m[2] !== m[1] ? m[2] : null, line: m[3], dest: m[4].trim() });
+  }
+  return out;
+}
+
 exports.handler = async (event) => {
   const q = (event && event.queryStringParameters) || {};
   let url;
   try { url = new URL(q.url || ''); } catch (e) { return json(400, { error: 'Geen geldige url meegegeven.' }); }
   if (url.protocol !== 'https:' || !ALLOWED.test(url.hostname)) {
-    return json(400, { error: 'Alleen haltepagina’s van 9292.nl of ovspot.nl zijn toegestaan.' });
+    return json(400, { error: 'Alleen haltepagina’s van 9292.nl, ovspot.nl of publicvoyage.com zijn toegestaan.' });
   }
-  const target = url.origin + url.pathname;
-
-  let html;
-  try {
-    const res = await fetch(target, {
-      headers: { 'user-agent': 'Mozilla/5.0 (compatible; MijnDashboard/1.0)', 'accept-language': 'nl-NL,nl;q=0.9', accept: 'text/html' },
-      signal: AbortSignal.timeout(9000)
-    });
-    if (!res.ok) return json(502, { error: 'De bron antwoordde met HTTP ' + res.status + '.', source: target });
-    html = await res.text();
-  } catch (e) {
-    return json(502, { error: 'De bron is niet bereikbaar (' + (e && e.name ? e.name : 'fout') + ').', source: target });
+  const isPV = /publicvoyage\.com$/.test(url.hostname);
+  let target = url.origin + url.pathname;
+  const candidates = [];
+  if (isPV) {
+    if (url.pathname !== '/vertrektijden/bushaltes.php') return json(400, { error: 'Onbekende PublicVoyage-pagina.' });
+    const sp = new URLSearchParams();
+    sp.set('naam', (url.searchParams.get('naam') || '').slice(0, 120));
+    sp.set('land', 'NL');
+    target = url.origin + url.pathname + '?' + sp.toString();
+    candidates.push(target);
+  } else {
+    candidates.push(target, target + '?mobile=off');
+    if (/9292\.nl$/.test(url.hostname) && !/^\/en\//.test(url.pathname)) candidates.push(url.origin + '/en' + url.pathname);
   }
 
-  let rows = parseTable(html), method = 'tabel';
+  let html = null;
+  const tried = [];
+  for (const c of candidates) {
+    try {
+      const res = await fetch(c, {
+        headers: { 'user-agent': 'Mozilla/5.0 (compatible; MijnDashboard/1.0)', 'accept-language': 'nl-NL,nl;q=0.9', accept: 'text/html' },
+        signal: AbortSignal.timeout(8000)
+      });
+      tried.push(res.status);
+      if (res.ok) { html = await res.text(); target = c; break; }
+    } catch (e) {
+      tried.push(e && e.name ? e.name : 'fout');
+    }
+  }
+  if (html === null) {
+    return json(502, { error: 'De bron gaf geen pagina (HTTP/fout per poging: ' + tried.join(', ') + ').', source: target, tried });
+  }
+
   const plain = text(html);
+  let rows = isPV ? parsePublicVoyage(plain) : [], method = 'publicvoyage-tekst';
+  if (!rows.length) { rows = parseTable(html); method = 'tabel'; }
   if (!rows.length) { rows = parse9292Text(plain); method = '9292-tekst'; }
   if (!rows.length) { rows = parseOvspot(plain); method = 'ovspot-tekst'; }
   if (!rows.length) method = 'niets gevonden';
@@ -98,6 +129,6 @@ exports.handler = async (event) => {
 
   const title = (html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || [])[1];
   const body = { source: target, stop: title ? text(title) : '', method, count: rows.length, departures: rows };
-  if (q.debug) { body.debug = { htmlLength: html.length, textSample: plain.slice(0, 600) }; }
+  if (q.debug) { body.debug = { htmlLength: html.length, tried, textSample: plain.slice(0, 600) }; }
   return json(200, body);
 };
