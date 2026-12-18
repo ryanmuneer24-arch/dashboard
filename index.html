@@ -48,6 +48,8 @@ table.dep{width:100%;border-collapse:collapse;margin-top:8px}
 details{margin-top:10px}summary{cursor:pointer;color:var(--muted)}
 ul.plain{list-style:none;margin:6px 0;padding:0}
 ul.plain li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+textarea{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:100%;min-height:64px;resize:vertical}
+label.l{display:block;margin:10px 0 4px;font-weight:600;font-size:.9rem}
 pre{white-space:pre-wrap;margin:8px 0 0;font:.85rem/1.5 ui-monospace,Menlo,Consolas,monospace}
 </style>
 </head>
@@ -82,7 +84,7 @@ pre{white-space:pre-wrap;margin:8px 0 0;font:.85rem/1.5 ui-monospace,Menlo,Conso
   <section id="bus">
     <h2>Bus <button id="l-reload" class="small" type="button">↻ Ververs</button></h2>
     <div id="l-chips" class="chips" style="margin-top:0"></div>
-    <div class="row" style="margin:4px 0 8px">
+    <div id="f-row" class="row" style="margin:4px 0 8px">
       <input id="f-line" placeholder="Alleen lijn (bijv. 166)" aria-label="Lijnfilter" style="flex:1 1 110px">
       <input id="f-dest" placeholder="Richting bevat (bijv. Dordrecht)" aria-label="Richtingfilter">
     </div>
@@ -91,13 +93,13 @@ pre{white-space:pre-wrap;margin:8px 0 0;font:.85rem/1.5 ui-monospace,Menlo,Conso
     <details>
       <summary>Halte toevoegen</summary>
       <form id="l-form" class="row" style="margin-top:8px">
-        <input id="l-url" placeholder="Plak de link van een haltepagina (9292 of OVspot)" aria-label="Link" required>
+        <input id="l-url" placeholder="Plak de link van een haltepagina (9292, OVspot of PublicVoyage)" aria-label="Link" required>
         <input id="l-name" placeholder="Naam (optioneel)" aria-label="Naam van de halte" style="flex:0 1 150px">
         <button class="primary">Opslaan</button>
       </form>
       <p class="small muted">Zoek je halte op <a href="https://9292.nl" target="_blank" rel="noopener">9292.nl</a> of <a href="https://ovspot.nl" target="_blank" rel="noopener">ovspot.nl</a>, open de haltepagina en kopieer de link uit de adresbalk.</p>
     </details>
-    <p class="small muted" style="margin-bottom:0">Tijden komen van 9292 / OVspot en verversen elke 30 seconden.</p>
+    <p id="l-note" class="small muted" style="margin-bottom:0"></p>
   </section>
 </main>
 
@@ -284,14 +286,15 @@ $('#p-form').addEventListener('submit', function (ev) {
 });
 
 /* ---------- bus (via eigen Netlify-functie) ---------- */
-var links = store.get('links9292', null);
+var links = store.get('links2', null);
 if (links === null) {
   links = [
-    { name: 'Maasdamseweg (9292)', url: 'https://9292.nl/s-gravendeel/bushalte-maasdamseweg' },
-    { name: 'Maasdamseweg (OVspot)', url: 'https://ovspot.nl/halte/s-gravendeel-maasdamseweg' }
+    { name: 'Maasdamseweg (PublicVoyage)', url: 'https://www.publicvoyage.com/vertrektijden/bushaltes.php?naam=%27s-Gravendeel%2C+Maasdamseweg&land=NL' },
+    { name: 'Weegje (9292)', url: 'https://9292.nl/s-gravendeel/bushalte-weegje' }
   ];
-  store.set('links9292', links);
+  store.set('links2', links);
 }
+var mode = store.get('busMode', 'manual');   // 'manual' = eigen tijden, 'live' = bron van internet
 var activeLink = Math.min(+store.get('activeLink', 0) || 0, Math.max(links.length - 1, 0));
 var busData = null;
 var filter = store.get('busFilter', { line: '166', dest: 'dordrecht' });
@@ -336,6 +339,7 @@ function renderBus() {
     }))));
 }
 function loadBus() {
+  if (mode !== 'live') return Promise.resolve();
   var l = links[activeLink], body = $('#l-body');
   if (!l) { body.replaceChildren(el('p', { class: 'muted' }, 'Nog geen halte. Voeg er een toe.')); $('#l-open').removeAttribute('href'); return Promise.resolve(); }
   $('#l-open').href = l.url;
@@ -350,26 +354,119 @@ function loadBus() {
     .catch(function (e) {
       busData = null;
       body.replaceChildren(el('p', { class: 'err' }, 'Vertrektijden laden mislukt: ' + why(e) + '.'),
-        el('p', { class: 'small muted' }, 'Probeer “Open bron in nieuw tabblad”, of kies een andere bron hierboven.'));
+        el('p', { class: 'small muted' }, 'Probeer “Open bron in nieuw tabblad”, kies een andere bron, of gebruik je eigen tijden.'),
+        el('button', { type: 'button', class: 'primary', onclick: function () { setMode('manual'); } }, '📋 Gebruik eigen tijden'));
     });
 }
+/* ---------- eigen dienstregeling (zelf ingevuld, werkt zonder internetbron) ---------- */
+var DEFTT = { stop: "'s-Gravendeel, Maasdamseweg", line: '166', dest: 'Dordrecht CS', days: { wk: '', sa: '', zo: '' } };
+var tt = store.get('manualTT', DEFTT) || DEFTT;
+tt = { stop: tt.stop || DEFTT.stop, line: tt.line || DEFTT.line, dest: tt.dest || DEFTT.dest,
+  days: { wk: (tt.days && tt.days.wk) || '', sa: (tt.days && tt.days.sa) || '', zo: (tt.days && tt.days.zo) || '' } };
+function parseTimes(str) {
+  var seen = {}, out = [], m, re = /(?:^|[^\d])([01]?\d|2[0-3])[:.]([0-5]\d)(?!\d)/g;
+  while ((m = re.exec(str || ''))) { var t = pad(+m[1]) + ':' + m[2]; if (!seen[t]) { seen[t] = 1; out.push(t); } }
+  return out.sort();
+}
+function dayKey(d) { var g = d.getDay(); return g === 0 ? 'zo' : g === 6 ? 'sa' : 'wk'; }
+function nextManual() {
+  var now = new Date(), out = [];
+  for (var off = 0; off < 2; off++) {
+    var base = new Date(now.getFullYear(), now.getMonth(), now.getDate() + off);
+    parseTimes(tt.days[dayKey(base)]).forEach(function (t) {
+      var p = t.split(':'), d = new Date(base.getFullYear(), base.getMonth(), base.getDate(), +p[0], +p[1]);
+      if (d.getTime() >= now.getTime() - 30000) out.push({ d: d, off: off });
+    });
+  }
+  return out.slice(0, 8);
+}
+function countsText() {
+  return 'Ingevuld: ma–vr ' + parseTimes(tt.days.wk).length + ' · za ' + parseTimes(tt.days.sa).length + ' · zo ' + parseTimes(tt.days.zo).length + ' tijden';
+}
+function renderManualDeps() {
+  var box = $('#m-deps'); if (!box) return;
+  var list = nextManual(), now = Date.now();
+  if (!list.length) {
+    var total = parseTimes(tt.days.wk).length + parseTimes(tt.days.sa).length + parseTimes(tt.days.zo).length;
+    box.replaceChildren(el('p', { class: 'muted' }, total ? 'Geen bussen meer gevonden in je tijden.' : 'Nog geen tijden ingevuld. Open hieronder “Tijden invullen”.'));
+    return;
+  }
+  box.replaceChildren(el('table', { class: 'dep' },
+    el('thead', null, el('tr', null, el('th', null, 'Lijn'), el('th', null, 'Richting'), el('th', null, 'Vertrek'), el('th', null, 'Over'))),
+    el('tbody', null, list.map(function (x) {
+      var mins = Math.max(0, Math.round((x.d - now) / 60000));
+      var over = mins === 0 ? 'nu' : mins < 60 ? mins + ' min' : Math.floor(mins / 60) + ' u ' + (mins % 60) + ' min';
+      return el('tr', null,
+        el('td', null, el('span', { class: 'line' }, tt.line)),
+        el('td', null, tt.dest),
+        el('td', null, el('strong', null, hm(x.d)), x.off ? el('span', { class: 'muted small' }, ' morgen') : ''),
+        el('td', { class: 'muted' }, over));
+    }))));
+}
+function buildEditor(body) {
+  function save() {
+    tt = { stop: $('#m-stop').value.trim() || DEFTT.stop, line: $('#m-line').value.trim() || DEFTT.line, dest: $('#m-dest').value.trim() || DEFTT.dest,
+      days: { wk: $('#m-wk').value, sa: $('#m-sa').value, zo: $('#m-zo').value } };
+    store.set('manualTT', tt);
+    $('#m-head').textContent = '🚏 ' + tt.stop + ' · eigen tijden';
+    $('#m-count').textContent = countsText();
+    renderManualDeps();
+  }
+  var total = parseTimes(tt.days.wk).length + parseTimes(tt.days.sa).length + parseTimes(tt.days.zo).length;
+  body.replaceChildren(
+    el('p', { id: 'm-head', class: 'muted', style: 'margin:0' }, '🚏 ' + tt.stop + ' · eigen tijden'),
+    el('div', { id: 'm-deps' }),
+    el('details', total ? null : { open: true },
+      el('summary', null, 'Tijden invullen'),
+      el('p', { class: 'small muted' }, 'Typ alle tijden waarop de bus komt, gescheiden door een spatie, komma of nieuwe regel (bijv. 06:10 06:40 07:10). Doe dat voor ma–vr, zaterdag en zondag. Het wordt automatisch bewaard in deze browser.'),
+      el('div', { class: 'row' },
+        el('input', { id: 'm-stop', value: tt.stop, 'aria-label': 'Halte', placeholder: 'Halte', oninput: save }),
+        el('input', { id: 'm-line', value: tt.line, 'aria-label': 'Lijn', placeholder: 'Lijn', style: 'flex:0 1 80px', oninput: save }),
+        el('input', { id: 'm-dest', value: tt.dest, 'aria-label': 'Richting', placeholder: 'Richting', oninput: save })),
+      el('label', { class: 'l', for: 'm-wk' }, 'Maandag t/m vrijdag'),
+      el('textarea', { id: 'm-wk', rows: 4, oninput: save, placeholder: '06:10 06:40 07:10 …' }, tt.days.wk),
+      el('label', { class: 'l', for: 'm-sa' }, 'Zaterdag'),
+      el('textarea', { id: 'm-sa', rows: 3, oninput: save }, tt.days.sa),
+      el('label', { class: 'l', for: 'm-zo' }, 'Zondag'),
+      el('textarea', { id: 'm-zo', rows: 3, oninput: save }, tt.days.zo),
+      el('p', { id: 'm-count', class: 'small muted' }, countsText())));
+}
+function showManual() {
+  $('#f-row').style.display = 'none';
+  $('#l-open').style.display = 'none';
+  $('#l-note').textContent = 'Eigen dienstregeling: de tijden die je zelf hebt ingevuld (geen live info, feestdagen niet meegerekend).';
+  if (!$('#m-deps')) buildEditor($('#l-body'));
+  renderManualDeps();
+}
+
+function setMode(m, i) {
+  mode = m; store.set('busMode', m);
+  if (i != null) { activeLink = i; store.set('activeLink', i); }
+  renderLinks();
+}
+function refresh() { if (mode === 'manual') showManual(); else loadBus(); }
 function renderLinks() {
   var c = $('#l-chips');
-  c.replaceChildren.apply(c, links.map(function (l, i) {
-    return el('span', null,
-      el('button', { class: 'chip' + (i === activeLink ? ' on' : ''), type: 'button', onclick: function () {
-        activeLink = i; store.set('activeLink', i); renderLinks();
-      } }, l.name),
+  var kids = [el('span', null, el('button', { class: 'chip' + (mode === 'manual' ? ' on' : ''), type: 'button', onclick: function () { setMode('manual'); } }, '📋 Eigen tijden'))];
+  links.forEach(function (l, i) {
+    kids.push(el('span', null,
+      el('button', { class: 'chip' + (mode === 'live' && i === activeLink ? ' on' : ''), type: 'button', onclick: function () { setMode('live', i); } }, l.name),
       el('button', { class: 'x', type: 'button', title: 'Verwijderen', 'aria-label': 'Verwijder ' + l.name, onclick: function () {
-        links.splice(i, 1); store.set('links9292', links);
+        links.splice(i, 1); store.set('links2', links);
         activeLink = Math.min(activeLink, Math.max(links.length - 1, 0)); store.set('activeLink', activeLink);
         renderLinks();
-      } }, '×'));
-  }));
-  busData = null; $('#l-body').replaceChildren(el('p', { class: 'muted' }, 'Laden…'));
+      } }, '×')));
+  });
+  c.replaceChildren.apply(c, kids);
+  busData = null;
+  if (mode === 'manual') { $('#l-body').replaceChildren(); showManual(); return; }
+  $('#f-row').style.display = ''; $('#l-open').style.display = '';
+  $('#l-note').textContent = 'Tijden komen van de gekozen bron en verversen elke 30 seconden.';
+  $('#l-body').replaceChildren(el('p', { class: 'muted' }, 'Laden…'));
   loadBus();
 }
 function nameFromUrl(u) {
+  if (/publicvoyage\.com$/.test(u.hostname) && u.searchParams.get('naam')) return u.searchParams.get('naam');
   var parts = u.pathname.split('/').filter(Boolean);
   if (parts[0] === 'en') parts.shift();
   if (parts[0] === 'halte' && parts[1]) return cap(parts[1].replace(/-/g, ' '));
@@ -382,22 +479,22 @@ $('#l-form').addEventListener('submit', function (ev) {
   ev.preventDefault();
   try {
     var u = new URL($('#l-url').value.trim());
-    if (u.protocol !== 'https:' || !/(^|\.)(9292\.nl|ovspot\.nl)$/.test(u.hostname)) throw new Error('x');
-    links.push({ url: u.origin + u.pathname, name: $('#l-name').value.trim() || nameFromUrl(u) });
-    store.set('links9292', links);
-    activeLink = links.length - 1; store.set('activeLink', activeLink);
+    if (u.protocol !== 'https:' || !/(^|\.)(9292\.nl|ovspot\.nl|publicvoyage\.com)$/.test(u.hostname)) throw new Error('x');
+    links.push({ url: u.origin + u.pathname + (/publicvoyage\.com$/.test(u.hostname) ? u.search : ''), name: $('#l-name').value.trim() || nameFromUrl(u) });
+    store.set('links2', links);
+    activeLink = links.length - 1; store.set('activeLink', activeLink); mode = 'live'; store.set('busMode', 'live');
     $('#l-url').value = ''; $('#l-name').value = '';
     renderLinks();
-  } catch (e) { alert('Dat is geen geldige link. Plak het adres van een haltepagina op 9292.nl of ovspot.nl (begint met https://).'); }
+  } catch (e) { alert('Dat is geen geldige link. Plak het adres van een haltepagina op 9292.nl, ovspot.nl of publicvoyage.com (begint met https://).'); }
 });
 function onFilter() {
   filter = { line: $('#f-line').value.trim(), dest: $('#f-dest').value.trim() };
   store.set('busFilter', filter); renderBus();
 }
 $('#f-line').addEventListener('input', onFilter); $('#f-dest').addEventListener('input', onFilter);
-$('#l-reload').addEventListener('click', loadBus);
-setInterval(function () { if (!document.hidden) loadBus(); }, 30000);
-setInterval(renderBus, 15000);
+$('#l-reload').addEventListener('click', refresh);
+setInterval(function () { if (mode === 'live' && !document.hidden) loadBus(); }, 30000);
+setInterval(function () { if (mode === 'manual') renderManualDeps(); else renderBus(); }, 15000);
 
 /* ---------- diagnose ---------- */
 $('#diag-btn').addEventListener('click', function () {
