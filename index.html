@@ -9,80 +9,157 @@
 @media (prefers-color-scheme:dark){:root{--bg:#0e1217;--card:#171c23;--text:#e9edf2;--muted:#9aa5b4;--line:#28313c;--accent:#5b8def;--accent-text:#0b1220;--soft:#1d2635;--warn:#ff8a80;--ok:#5fd39a}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:20px clamp(16px,4vw,40px);background:var(--card);border-bottom:1px solid var(--line)}
+
+/* Indeling volgens schets:
+   [      tijd en datum      ]
+   [ weer    ] [             ]
+   [ magister] [     bus     ] */
+.dashboard{
+  max-width:1300px;
+  margin:0 auto;
+  padding:16px clamp(16px,3vw,32px) 24px;
+  display:grid;
+  gap:16px;
+  grid-template-columns:1fr 1fr;
+  grid-template-areas:
+    "time time"
+    "weather bus"
+    "magister bus";
+}
+#card-time{grid-area:time;text-align:center;padding:22px 18px}
+#weather{grid-area:weather}
+#magister-card{grid-area:magister;display:flex;flex-direction:column}
+#bus{grid-area:bus;display:flex;flex-direction:column}
+
+@media (max-width:860px){
+  .dashboard{
+    grid-template-columns:1fr;
+    grid-template-areas:
+      "time"
+      "weather"
+      "magister"
+      "bus";
+  }
+}
+
+section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;min-width:0}
 #time{font-size:clamp(2.4rem,7vw,3.6rem);font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1}
-#date{color:var(--muted);margin-top:4px}
-.mag{display:flex;gap:8px;align-items:center}
-.wrap{max-width:1300px;margin:0 auto;padding:16px clamp(16px,4vw,40px) 0}
-main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px;max-width:1300px;margin:0 auto;padding:16px clamp(16px,4vw,40px) 24px}
-section,.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
-h2{margin:0 0 12px;font-size:1.05rem;display:flex;align-items:center;justify-content:space-between;gap:8px}
+#date{color:var(--muted);margin-top:6px;font-size:1.05rem}
+h2{margin:0 0 12px;font-size:1.1rem;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .muted{color:var(--muted)}.small{font-size:.85rem}
 .err{color:var(--warn)}.ok{color:var(--ok)}
-button,.btn{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--text);padding:8px 12px;border-radius:10px;text-decoration:none;display:inline-block}
+button,.btn{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--text);padding:7px 12px;border-radius:10px;text-decoration:none;display:inline-block}
 button:hover,.btn:hover{border-color:var(--accent)}
 .primary{background:var(--accent);color:var(--accent-text);border-color:var(--accent);font-weight:600}
-.icon{padding:8px 10px}
-input{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
-input:focus,button:focus-visible,.btn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.icon{padding:6px 9px}
+input,select,textarea{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 10px;min-width:0}
+input:focus,select:focus,textarea:focus,button:focus-visible,.btn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.row>input{flex:1 1 140px}
+.row>input,.row>select{flex:1 1 110px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-.chip{padding:6px 10px;border-radius:999px;font-size:.9rem}
+.chip{padding:5px 11px;border-radius:999px;font-size:.9rem}
 .chip.on{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
-.x{border:none;background:none;color:var(--muted);padding:0 4px;font-size:1.1rem}
+.x{border:none;background:none;color:var(--muted);padding:0 4px;font-size:1.1rem;line-height:1}
+.x:hover{color:var(--warn)}
+
+/* Weer */
 .now{display:flex;align-items:center;gap:14px}
-.now .big{font-size:3rem;font-weight:700;line-height:1}
-.now .emoji{font-size:3rem;line-height:1}
+.now .big{font-size:2.8rem;font-weight:700;line-height:1}
+.now .emoji{font-size:2.8rem;line-height:1}
 .hours{display:flex;gap:8px;overflow-x:auto;padding:10px 0}
-.hour{flex:0 0 auto;text-align:center;background:var(--soft);border-radius:12px;padding:8px 10px;min-width:64px}
+.hour{flex:0 0 auto;text-align:center;background:var(--soft);border-radius:12px;padding:8px 10px;min-width:62px}
 .days{width:100%;border-collapse:collapse}
 .days td{padding:6px 4px;border-top:1px solid var(--line)}
 .days td:last-child{text-align:right}
+
+/* Magister rooster */
+.mag-actions{display:flex;gap:6px;align-items:center}
+.sched-table{width:100%;border-collapse:collapse;margin-top:8px}
+.sched-table th{font-size:.8rem;color:var(--muted);text-align:left;font-weight:600;padding:4px}
+.sched-table td{padding:8px 4px;border-top:1px solid var(--line);vertical-align:middle}
+.sched-table tr.current-lesson td{background:var(--soft)}
+.badge{display:inline-block;background:var(--soft);color:var(--text);border-radius:6px;padding:2px 7px;font-size:.85rem;font-weight:600}
+.dur-pill{font-size:.85rem;color:var(--muted);white-space:nowrap}
+
+/* Bus */
 table.dep{width:100%;border-collapse:collapse;margin-top:8px}
 .dep th{font-size:.8rem;color:var(--muted);text-align:left;font-weight:600;padding:4px}
 .dep td{padding:7px 4px;border-top:1px solid var(--line);vertical-align:top}
 .line{display:inline-block;min-width:2.2em;text-align:center;background:var(--accent);color:var(--accent-text);border-radius:6px;padding:1px 6px;font-weight:700}
 .late{color:var(--warn)}
-.cancel{text-decoration:line-through;color:var(--muted)}
 details{margin-top:10px}summary{cursor:pointer;color:var(--muted)}
-ul.plain{list-style:none;margin:6px 0;padding:0}
-ul.plain li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
-textarea{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:100%;min-height:64px;resize:vertical}
+textarea{width:100%;min-height:64px;resize:vertical}
 label.l{display:block;margin:10px 0 4px;font-weight:600;font-size:.9rem}
-pre{white-space:pre-wrap;margin:8px 0 0;font:.85rem/1.5 ui-monospace,Menlo,Consolas,monospace}
 </style>
 </head>
 <body>
-<header>
-  <div>
+<div class="dashboard">
+  <!-- 1. Tijd en datum -->
+  <section id="card-time" aria-label="Tijd en datum">
     <div id="time" aria-live="off">--:--:--</div>
     <div id="date"></div>
-  </div>
-  <div class="mag">
-    <a id="magister" class="btn primary" href="https://accounts.magister.net" target="_blank" rel="noopener">Inloggen bij Magister</a>
-    <button id="magister-set" class="icon" title="Magister-adres van je school instellen" aria-label="Magister-adres instellen">⚙️</button>
-  </div>
-</header>
-
-<div class="wrap">
-  <div class="card">
-    <form id="p-form" class="row">
-      <input id="p-q" placeholder="Zoek een plaats voor het weer (bijv. Zwolle)" aria-label="Plaats zoeken" autocomplete="off">
-      <button class="primary">Zoek</button>
-    </form>
-    <div id="p-results" class="chips"></div>
-  </div>
-</div>
-
-<main>
-  <section id="weather">
-    <h2>Weer <button id="w-loc" class="small" type="button">📍 Mijn locatie</button></h2>
-    <div id="weather-body"><p class="muted">Zoek hierboven een plaats of klik op “Mijn locatie”.</p></div>
   </section>
 
+  <!-- 2. Weer -->
+  <section id="weather">
+    <h2>
+      <span>Weer</span>
+      <button id="w-loc" class="small" type="button">📍 Mijn locatie</button>
+    </h2>
+    <form id="p-form" class="row" style="margin-bottom:8px">
+      <input id="p-q" placeholder="Zoek plaats (bijv. 's-Gravendeel)" aria-label="Plaats zoeken" autocomplete="off">
+      <button class="primary small" type="submit">Zoek</button>
+    </form>
+    <div id="p-results" class="chips" style="margin-top:0"></div>
+    <div id="weather-body"><p class="muted">Zoek een plaats of klik op “Mijn locatie”.</p></div>
+  </section>
+
+  <!-- 3. Magister (rooster ma t/m vr) -->
+  <section id="magister-card">
+    <h2>
+      <span>Magister</span>
+      <span class="mag-actions">
+        <a id="magister" class="btn primary small" href="https://accounts.magister.net" target="_blank" rel="noopener">Open Magister</a>
+        <button id="magister-set" class="icon small" title="Magister-adres van je school instellen" aria-label="Magister-adres instellen">⚙️</button>
+      </span>
+    </h2>
+
+    <div id="day-tabs" class="chips" style="margin-top:0"></div>
+    <div id="sched-list"></div>
+
+    <details id="sched-add-details" open>
+      <summary>Vak toevoegen</summary>
+      <form id="sched-form" style="margin-top:8px">
+        <div class="row" style="margin-bottom:8px">
+          <input id="s-subject" placeholder="Vak (bijv. Wiskunde)" aria-label="Vak" required>
+          <input id="s-room" placeholder="Lokaal (bijv. B204)" aria-label="Lokaal" style="flex:0 1 130px" required>
+        </div>
+        <div class="row">
+          <input id="s-start" type="time" value="08:30" aria-label="Starttijd" style="flex:0 1 115px" required>
+          <select id="s-dur-preset" aria-label="Duur kiezen" style="flex:0 1 130px">
+            <option value="40">40 min</option>
+            <option value="45">45 min</option>
+            <option value="50" selected>50 min</option>
+            <option value="60">60 min</option>
+            <option value="75">75 min</option>
+            <option value="80">80 min</option>
+            <option value="90">90 min</option>
+            <option value="100">100 min</option>
+            <option value="custom">Anders…</option>
+          </select>
+          <input id="s-dur-custom" type="number" min="5" max="360" step="5" value="50" placeholder="Min." aria-label="Eigen duur in minuten" style="flex:0 1 85px;display:none">
+          <button class="primary" type="submit">+ Toevoegen</button>
+        </div>
+      </form>
+    </details>
+  </section>
+
+  <!-- 4. Bus -->
   <section id="bus">
-    <h2>Bus <button id="l-reload" class="small" type="button">↻ Ververs</button></h2>
+    <h2>
+      <span>Bus</span>
+      <button id="l-reload" class="small" type="button">↻ Ververs</button>
+    </h2>
     <div id="l-chips" class="chips" style="margin-top:0"></div>
     <div id="f-row" class="row" style="margin:4px 0 8px">
       <input id="f-line" placeholder="Alleen lijn (bijv. 166)" aria-label="Lijnfilter" style="flex:1 1 110px">
@@ -93,24 +170,14 @@ pre{white-space:pre-wrap;margin:8px 0 0;font:.85rem/1.5 ui-monospace,Menlo,Conso
     <details>
       <summary>Halte toevoegen</summary>
       <form id="l-form" class="row" style="margin-top:8px">
-        <input id="l-url" placeholder="Plak de link van een haltepagina (9292, OVspot of PublicVoyage)" aria-label="Link" required>
+        <input id="l-url" placeholder="Link van haltepagina (9292, OVspot of PublicVoyage)" aria-label="Link" required>
         <input id="l-name" placeholder="Naam (optioneel)" aria-label="Naam van de halte" style="flex:0 1 150px">
-        <button class="primary">Opslaan</button>
+        <button class="primary" type="submit">Opslaan</button>
       </form>
       <p class="small muted">Zoek je halte op <a href="https://9292.nl" target="_blank" rel="noopener">9292.nl</a> of <a href="https://ovspot.nl" target="_blank" rel="noopener">ovspot.nl</a>, open de haltepagina en kopieer de link uit de adresbalk.</p>
     </details>
-    <p id="l-note" class="small muted" style="margin-bottom:0"></p>
+    <p id="l-note" class="small muted" style="margin-bottom:0;margin-top:auto;padding-top:10px"></p>
   </section>
-</main>
-
-<div class="wrap" style="padding-bottom:40px">
-  <div class="card">
-    <div class="row" style="justify-content:space-between">
-      <strong>Werkt het niet?</strong>
-      <button id="diag-btn" type="button">🔧 Test verbinding</button>
-    </div>
-    <pre id="diag" class="muted">Klik op “Test verbinding” om te zien welk onderdeel het probleem is.</pre>
-  </div>
 </div>
 
 <script>
@@ -143,16 +210,25 @@ function pad(n) { return String(n).padStart(2, '0'); }
 function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 function hm(d) { return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
 function r0(x) { return Math.round(x); }
+function addMinutes(hhmm, mins) {
+  var p = hhmm.split(':');
+  var total = (+p[0]) * 60 + (+p[1]) + (+mins);
+  total = ((total % 1440) + 1440) % 1440;
+  return pad(Math.floor(total / 60)) + ':' + pad(total % 60);
+}
+function toMinutes(hhmm) {
+  var p = hhmm.split(':');
+  return (+p[0]) * 60 + (+p[1]);
+}
 
-/* netwerk: met time-out en duidelijke foutmeldingen */
+/* netwerk */
 function tfetch(url, ms) {
   var c = new AbortController();
   var t = setTimeout(function () { c.abort(); }, ms || 12000);
   return fetch(url, { signal: c.signal }).then(function (r) { clearTimeout(t); return r; }, function (e) { clearTimeout(t); throw e; });
 }
-function isNet(e) { return !!e && (e.name === 'AbortError' || e.name === 'TypeError'); }
 function why(e) {
-  if (e && e.name === 'AbortError') return 'time-out (geen antwoord binnen 12 seconden)';
+  if (e && e.name === 'AbortError') return 'time-out';
   if (e && e.name === 'TypeError') return 'verbinding geblokkeerd of mislukt';
   return (e && e.message) || String(e);
 }
@@ -162,14 +238,8 @@ function getJson(url) {
     return r.json();
   });
 }
-function context() {
-  if (location.protocol === 'file:') return 'Je opent het bestand rechtstreeks van je computer. Zet de site online (Netlify) en open die link.';
-  try { if (window.top !== window.self) return 'De pagina staat in een voorbeeldvenster, dat externe sites blokkeert. Open hem in een gewoon browsertabblad via je Netlify-link.'; }
-  catch (e) { return 'De pagina staat in een voorbeeldvenster, dat externe sites blokkeert. Open hem in een gewoon browsertabblad via je Netlify-link.'; }
-  return '';
-}
 
-/* ---------- klok ---------- */
+/* ---------- 1. klok ---------- */
 function tick() {
   var n = new Date();
   $('#time').textContent = n.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -177,21 +247,7 @@ function tick() {
 }
 tick(); setInterval(tick, 1000);
 
-/* ---------- Magister ---------- */
-function magUrl() { return store.get('magisterUrl', 'https://accounts.magister.net'); }
-$('#magister').href = magUrl();
-$('#magister-set').addEventListener('click', function () {
-  var v = prompt('Magister-adres van je school (bijv. https://jouwschool.magister.net).\nLaat leeg om te annuleren.', magUrl());
-  if (!v) return;
-  try {
-    var u = new URL(v.trim());
-    if (u.protocol !== 'https:' || !/(^|\.)magister\.net$/.test(u.hostname)) throw new Error('x');
-    store.set('magisterUrl', u.origin);
-    $('#magister').href = u.origin;
-  } catch (e) { alert('Dat is geen geldig magister.net-adres.'); }
-});
-
-/* ---------- weer ---------- */
+/* ---------- 2. weer ---------- */
 var WMO = {
   0: ['☀️', 'Helder'], 1: ['🌤️', 'Overwegend helder'], 2: ['⛅', 'Half bewolkt'], 3: ['☁️', 'Bewolkt'],
   45: ['🌫️', 'Mist'], 48: ['🌫️', 'Rijpmist'], 51: ['🌦️', 'Lichte motregen'], 53: ['🌦️', 'Motregen'], 55: ['🌧️', 'Zware motregen'],
@@ -208,7 +264,7 @@ function renderWeather(loc, d) {
   var idx = d.hourly.time.findIndex(function (t) { return t.slice(0, 13) >= nowH; });
   if (idx < 0) idx = 0;
   var hours = [];
-  for (var i = idx; i < Math.min(idx + 8, d.hourly.time.length); i++) {
+  for (var i = idx; i < Math.min(idx + 6, d.hourly.time.length); i++) {
     hours.push(el('div', { class: 'hour' },
       el('div', { class: 'small muted' }, d.hourly.time[i].slice(11, 16)),
       el('div', null, wmo(d.hourly.weather_code[i])[0]),
@@ -224,13 +280,13 @@ function renderWeather(loc, d) {
       el('td', { class: 'muted small' }, d.daily.precipitation_sum[i] + ' mm'));
   });
   $('#weather-body').replaceChildren(
-    el('p', { class: 'muted', style: 'margin:0 0 8px' }, '📍 ' + loc.name),
+    el('p', { class: 'muted small', style: 'margin:0 0 6px' }, '📍 ' + loc.name),
     el('div', { class: 'now' },
       el('div', { class: 'emoji' }, w[0]),
       el('div', null,
         el('div', { class: 'big' }, r0(c.temperature_2m) + '°C'),
         el('div', null, w[1]),
-        el('div', { class: 'small muted' }, 'Voelt als ' + r0(c.apparent_temperature) + '° · wind ' + r0(c.wind_speed_10m) + ' km/u · neerslag ' + c.precipitation + ' mm'))),
+        el('div', { class: 'small muted' }, 'Voelt als ' + r0(c.apparent_temperature) + '° · wind ' + r0(c.wind_speed_10m) + ' km/u · ' + c.precipitation + ' mm'))),
     el('div', { class: 'hours' }, hours),
     el('table', { class: 'days' }, el('tbody', null, rows)));
 }
@@ -246,24 +302,19 @@ function loadWeather(loc) {
   body.replaceChildren(el('p', { class: 'muted' }, 'Weer laden…'));
   return getJson(weatherUrl(loc.lat, loc.lon)).then(function (d) { renderWeather(loc, d); })
     .catch(function (e) {
-      body.replaceChildren(el('p', { class: 'err' }, 'Weer laden mislukt: ' + why(e) + '.'),
-        context() ? el('p', { class: 'small' }, context()) : null,
-        el('p', { class: 'small muted' }, 'Gebruik onderaan “Test verbinding” voor meer informatie.'));
+      body.replaceChildren(el('p', { class: 'err' }, 'Weer laden mislukt: ' + why(e) + '.'));
     });
 }
 $('#w-loc').addEventListener('click', function () {
   var body = $('#weather-body');
-  if (!navigator.geolocation) { body.replaceChildren(el('p', { class: 'err' }, 'Je browser ondersteunt geen locatie. Zoek hierboven een plaats.')); return; }
+  if (!navigator.geolocation) { body.replaceChildren(el('p', { class: 'err' }, 'Je browser ondersteunt geen locatie.')); return; }
   body.replaceChildren(el('p', { class: 'muted' }, 'Locatie opvragen…'));
   navigator.geolocation.getCurrentPosition(function (p) {
     loadWeather({ lat: +p.coords.latitude.toFixed(3), lon: +p.coords.longitude.toFixed(3), name: 'Jouw locatie' });
-  }, function (e) {
-    var msg = e.code === 1 ? 'Geen toestemming voor locatie (of de pagina staat in een voorbeeldvenster).' : 'Locatie niet beschikbaar.';
-    body.replaceChildren(el('p', { class: 'err' }, msg + ' Zoek hierboven een plaats.'), context() ? el('p', { class: 'small' }, context()) : null);
+  }, function () {
+    body.replaceChildren(el('p', { class: 'err' }, 'Locatie niet beschikbaar. Zoek hierboven een plaats.'));
   }, { timeout: 10000, maximumAge: 600000 });
 });
-
-/* ---------- plaats zoeken (weer + haltes) ---------- */
 $('#p-form').addEventListener('submit', function (ev) {
   ev.preventDefault();
   var q = $('#p-q').value.trim(); if (!q) return;
@@ -281,11 +332,123 @@ $('#p-form').addEventListener('submit', function (ev) {
         } }, label);
       }));
     }).catch(function (e) {
-      res.replaceChildren(el('span', { class: 'err small' }, 'Plaats zoeken mislukt: ' + why(e) + '. ' + context()));
+      res.replaceChildren(el('span', { class: 'err small' }, 'Zoeken mislukt: ' + why(e) + '.'));
     });
 });
 
-/* ---------- bus (via eigen Netlify-functie) ---------- */
+/* ---------- 3. Magister link + rooster (ma t/m vr) ---------- */
+function magUrl() { return store.get('magisterUrl', 'https://accounts.magister.net'); }
+$('#magister').href = magUrl();
+$('#magister-set').addEventListener('click', function () {
+  var v = prompt('Magister-adres van je school (bijv. https://jouwschool.magister.net).\nLaat leeg om te annuleren.', magUrl());
+  if (!v) return;
+  try {
+    var u = new URL(v.trim());
+    if (u.protocol !== 'https:' || !/(^|\.)magister\.net$/.test(u.hostname)) throw new Error('x');
+    store.set('magisterUrl', u.origin);
+    $('#magister').href = u.origin;
+  } catch (e) { alert('Dat is geen geldig magister.net-adres.'); }
+});
+
+var DAYS = [
+  { key: 'ma', label: 'Maandag', short: 'Ma' },
+  { key: 'di', label: 'Dinsdag', short: 'Di' },
+  { key: 'wo', label: 'Woensdag', short: 'Wo' },
+  { key: 'do', label: 'Donderdag', short: 'Do' },
+  { key: 'vr', label: 'Vrijdag', short: 'Vr' }
+];
+var todayIdx = new Date().getDay(); // 0=zo, 1=ma ... 5=vr
+var activeDay = (todayIdx >= 1 && todayIdx <= 5) ? DAYS[todayIdx - 1].key : 'ma';
+var schedule = store.get('magSchedule', { ma: [], di: [], wo: [], do: [], vr: [] });
+DAYS.forEach(function (d) { if (!Array.isArray(schedule[d.key])) schedule[d.key] = []; });
+
+$('#s-dur-preset').addEventListener('change', function () {
+  var isCustom = this.value === 'custom';
+  $('#s-dur-custom').style.display = isCustom ? '' : 'none';
+  if (isCustom) $('#s-dur-custom').focus();
+});
+
+function renderSchedule() {
+  var tabs = $('#day-tabs');
+  tabs.replaceChildren.apply(tabs, DAYS.map(function (d) {
+    return el('button', {
+      type: 'button',
+      class: 'chip' + (d.key === activeDay ? ' on' : ''),
+      onclick: function () { activeDay = d.key; renderSchedule(); }
+    }, d.label);
+  }));
+
+  var list = (schedule[activeDay] || []).slice().sort(function (a, b) {
+    return a.start.localeCompare(b.start);
+  });
+  var box = $('#sched-list');
+
+  if (!list.length) {
+    box.replaceChildren(el('p', { class: 'muted small' }, 'Nog geen vakken voor ' + DAYS.find(function (d) { return d.key === activeDay; }).label.toLowerCase() + '.'));
+    return;
+  }
+
+  var now = new Date();
+  var nowMin = now.getHours() * 60 + now.getMinutes();
+  var isToday = (todayIdx >= 1 && todayIdx <= 5) && DAYS[todayIdx - 1].key === activeDay;
+
+  box.replaceChildren(el('table', { class: 'sched-table' },
+    el('thead', null, el('tr', null,
+      el('th', null, 'Tijd'),
+      el('th', null, 'Vak'),
+      el('th', null, 'Lokaal'),
+      el('th', null, 'Duur'),
+      el('th', null, ''))),
+    el('tbody', null, list.map(function (item) {
+      var startM = toMinutes(item.start);
+      var endM = startM + Number(item.duration);
+      var isCurrent = isToday && nowMin >= startM && nowMin < endM;
+      return el('tr', { class: isCurrent ? 'current-lesson' : '' },
+        el('td', { style: 'white-space:nowrap' }, el('strong', null, item.start), el('span', { class: 'muted small' }, ' – ' + addMinutes(item.start, item.duration))),
+        el('td', null, item.subject),
+        el('td', null, el('span', { class: 'badge' }, item.room)),
+        el('td', { class: 'dur-pill' }, item.duration + ' min'),
+        el('td', { style: 'text-align:right' }, el('button', {
+          type: 'button',
+          class: 'x',
+          title: 'Verwijderen',
+          'aria-label': 'Verwijder ' + item.subject,
+          onclick: function () {
+            schedule[activeDay] = schedule[activeDay].filter(function (x) { return x.id !== item.id; });
+            store.set('magSchedule', schedule);
+            renderSchedule();
+          }
+        }, '×')));
+    }))));
+}
+
+$('#sched-form').addEventListener('submit', function (ev) {
+  ev.preventDefault();
+  var subject = $('#s-subject').value.trim();
+  var room = $('#s-room').value.trim();
+  var start = $('#s-start').value;
+  var preset = $('#s-dur-preset').value;
+  var duration = preset === 'custom' ? parseInt($('#s-dur-custom').value, 10) : parseInt(preset, 10);
+  if (!subject || !room || !start || !duration || duration < 1) return;
+
+  schedule[activeDay].push({
+    id: Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+    subject: subject,
+    room: room,
+    start: start,
+    duration: duration
+  });
+  store.set('magSchedule', schedule);
+
+  // Zet de volgende starttijd automatisch aansluitend klaar
+  $('#s-start').value = addMinutes(start, duration);
+  $('#s-subject').value = '';
+  $('#s-room').value = '';
+  $('#s-subject').focus();
+  renderSchedule();
+});
+
+/* ---------- 4. Bus ---------- */
 var links = store.get('links2', null);
 if (links === null) {
   links = [
@@ -294,7 +457,7 @@ if (links === null) {
   ];
   store.set('links2', links);
 }
-var mode = store.get('busMode', 'manual');   // 'manual' = eigen tijden, 'live' = bron van internet
+var mode = store.get('busMode', 'manual');
 var activeLink = Math.min(+store.get('activeLink', 0) || 0, Math.max(links.length - 1, 0));
 var busData = null;
 var filter = store.get('busFilter', { line: '166', dest: 'dordrecht' });
@@ -319,12 +482,12 @@ function renderBus() {
     if (filter.line && String(x.r.line).toLowerCase() !== filter.line.toLowerCase()) return false;
     if (filter.dest && x.r.dest.toLowerCase().indexOf(filter.dest.toLowerCase()) === -1) return false;
     return true;
-  }).sort(function (a, b) { return a.exp - b.exp; }).slice(0, 8);
+  }).sort(function (a, b) { return a.exp - b.exp; }).slice(0, 10);
   var head = el('p', { class: 'muted', style: 'margin:0' }, '🚏 ' + (busData.stop || (links[activeLink] || {}).name || '') + ' · bijgewerkt ' + hm(new Date(busData.fetched)));
   if (!rows.length) {
     body.replaceChildren(head, el('p', { class: 'muted' }, busData.count
-      ? 'Geen bussen die aan je filter (lijn/richting) voldoen. Wis het filter om alles te zien.'
-      : 'Er zijn geen vertrektijden gevonden op die pagina (' + busData.method + ').'));
+      ? 'Geen bussen die aan je filter voldoen.'
+      : 'Geen vertrektijden gevonden op die pagina.'));
     return;
   }
   body.replaceChildren(head, el('table', { class: 'dep' },
@@ -346,7 +509,7 @@ function loadBus() {
   return fetch('/.netlify/functions/bus?url=' + encodeURIComponent(l.url), { cache: 'no-store' }).then(function (r) {
     return r.text().then(function (t) {
       var j; try { j = JSON.parse(t); } catch (e) { j = null; }
-      if (!j) throw new Error(r.status === 404 ? 'de bus-functie ontbreekt (404). Zet de site online via GitHub, niet via slepen en neerzetten' : 'onverwacht antwoord (HTTP ' + r.status + ')');
+      if (!j) throw new Error(r.status === 404 ? 'bus-functie ontbreekt (404)' : 'HTTP ' + r.status);
       if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
       return j;
     });
@@ -354,11 +517,10 @@ function loadBus() {
     .catch(function (e) {
       busData = null;
       body.replaceChildren(el('p', { class: 'err' }, 'Vertrektijden laden mislukt: ' + why(e) + '.'),
-        el('p', { class: 'small muted' }, 'Probeer “Open bron in nieuw tabblad”, kies een andere bron, of gebruik je eigen tijden.'),
         el('button', { type: 'button', class: 'primary', onclick: function () { setMode('manual'); } }, '📋 Gebruik eigen tijden'));
     });
 }
-/* ---------- eigen dienstregeling (zelf ingevuld, werkt zonder internetbron) ---------- */
+
 var DEFTT = { stop: "'s-Gravendeel, Maasdamseweg", line: '166', dest: 'Dordrecht CS', days: { wk: '', sa: '', zo: '' } };
 var tt = store.get('manualTT', DEFTT) || DEFTT;
 tt = { stop: tt.stop || DEFTT.stop, line: tt.line || DEFTT.line, dest: tt.dest || DEFTT.dest,
@@ -378,7 +540,7 @@ function nextManual() {
       if (d.getTime() >= now.getTime() - 30000) out.push({ d: d, off: off });
     });
   }
-  return out.slice(0, 8);
+  return out.slice(0, 12);
 }
 function countsText() {
   return 'Ingevuld: ma–vr ' + parseTimes(tt.days.wk).length + ' · za ' + parseTimes(tt.days.sa).length + ' · zo ' + parseTimes(tt.days.zo).length + ' tijden';
@@ -418,8 +580,7 @@ function buildEditor(body) {
     el('div', { id: 'm-deps' }),
     el('details', total ? null : { open: true },
       el('summary', null, 'Tijden invullen'),
-      el('p', { class: 'small muted' }, 'Typ alle tijden waarop de bus komt, gescheiden door een spatie, komma of nieuwe regel (bijv. 06:10 06:40 07:10). Doe dat voor ma–vr, zaterdag en zondag. Het wordt automatisch bewaard in deze browser.'),
-      el('div', { class: 'row' },
+      el('div', { class: 'row', style: 'margin-top:8px' },
         el('input', { id: 'm-stop', value: tt.stop, 'aria-label': 'Halte', placeholder: 'Halte', oninput: save }),
         el('input', { id: 'm-line', value: tt.line, 'aria-label': 'Lijn', placeholder: 'Lijn', style: 'flex:0 1 80px', oninput: save }),
         el('input', { id: 'm-dest', value: tt.dest, 'aria-label': 'Richting', placeholder: 'Richting', oninput: save })),
@@ -434,11 +595,10 @@ function buildEditor(body) {
 function showManual() {
   $('#f-row').style.display = 'none';
   $('#l-open').style.display = 'none';
-  $('#l-note').textContent = 'Eigen dienstregeling: de tijden die je zelf hebt ingevuld (geen live info, feestdagen niet meegerekend).';
+  $('#l-note').textContent = 'Eigen dienstregeling (opgeslagen in deze browser).';
   if (!$('#m-deps')) buildEditor($('#l-body'));
   renderManualDeps();
 }
-
 function setMode(m, i) {
   mode = m; store.set('busMode', m);
   if (i != null) { activeLink = i; store.set('activeLink', i); }
@@ -461,7 +621,7 @@ function renderLinks() {
   busData = null;
   if (mode === 'manual') { $('#l-body').replaceChildren(); showManual(); return; }
   $('#f-row').style.display = ''; $('#l-open').style.display = '';
-  $('#l-note').textContent = 'Tijden komen van de gekozen bron en verversen elke 30 seconden.';
+  $('#l-note').textContent = 'Tijden verversen elke 30 seconden.';
   $('#l-body').replaceChildren(el('p', { class: 'muted' }, 'Laden…'));
   loadBus();
 }
@@ -485,7 +645,7 @@ $('#l-form').addEventListener('submit', function (ev) {
     activeLink = links.length - 1; store.set('activeLink', activeLink); mode = 'live'; store.set('busMode', 'live');
     $('#l-url').value = ''; $('#l-name').value = '';
     renderLinks();
-  } catch (e) { alert('Dat is geen geldige link. Plak het adres van een haltepagina op 9292.nl, ovspot.nl of publicvoyage.com (begint met https://).'); }
+  } catch (e) { alert('Plak een geldige https:// link van 9292.nl, ovspot.nl of publicvoyage.com.'); }
 });
 function onFilter() {
   filter = { line: $('#f-line').value.trim(), dest: $('#f-dest').value.trim() };
@@ -494,37 +654,15 @@ function onFilter() {
 $('#f-line').addEventListener('input', onFilter); $('#f-dest').addEventListener('input', onFilter);
 $('#l-reload').addEventListener('click', refresh);
 setInterval(function () { if (mode === 'live' && !document.hidden) loadBus(); }, 30000);
-setInterval(function () { if (mode === 'manual') renderManualDeps(); else renderBus(); }, 15000);
-
-/* ---------- diagnose ---------- */
-$('#diag-btn').addEventListener('click', function () {
-  var out = $('#diag'), lines = [];
-  var show = function () { out.textContent = lines.join('\n'); };
-  lines.push('Adres: ' + location.href);
-  lines.push('Voorbeeldvenster/bestand: ' + (context() || 'nee, dat is goed'));
-  show();
-  var l = links[activeLink];
-  var tests = [
-    ['Weer (Open-Meteo)', function () { return getJson(weatherUrl(52.37, 4.9)).then(function () { return ''; }); }],
-    ['Plaats zoeken (Open-Meteo)', function () { return getJson('https://geocoding-api.open-meteo.com/v1/search?count=1&name=Zwolle').then(function () { return ''; }); }],
-    ['Bus-functie (' + (l ? l.name : 'geen halte') + ')', function () {
-      if (!l) return Promise.reject(new Error('geen halte gekozen'));
-      return getJson('/.netlify/functions/bus?debug=1&url=' + encodeURIComponent(l.url)).then(function (j) {
-        return ' – gevonden: ' + j.count + ' vertrekken (' + j.method + ')' + (j.count ? '' : '\n    Tekst van de pagina: ' + ((j.debug && j.debug.textSample) || '').slice(0, 300));
-      });
-    }]
-  ];
-  tests.reduce(function (p, t) {
-    return p.then(function () {
-      lines.push('… ' + t[0]); show();
-      return t[1]().then(function (x) { lines[lines.length - 1] = '✓ ' + t[0] + (x || ''); }, function (e) { lines[lines.length - 1] = '✗ ' + t[0] + ': ' + why(e); }).then(show);
-    });
-  }, Promise.resolve()).then(function () { lines.push('Klaar. Stuur mij deze regels als het nog niet werkt.'); show(); });
-});
+setInterval(function () {
+  if (mode === 'manual') renderManualDeps(); else renderBus();
+  renderSchedule();
+}, 15000);
 
 /* ---------- start ---------- */
 var savedLoc = store.get('loc', null);
 if (savedLoc) loadWeather(savedLoc);
+renderSchedule();
 renderLinks();
 })();
 </script>
