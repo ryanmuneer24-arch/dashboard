@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mijn dashboard</title>
+<style>
+:root{--bg:#f3f4f7;--card:#ffffff;--text:#1a1d23;--muted:#667085;--line:#e3e6ec;--accent:#2563eb;--accent-text:#ffffff;--soft:#eef3ff;--warn:#b42318;--ok:#067647}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1217;--card:#171c23;--text:#e9edf2;--muted:#9aa5b4;--line:#28313c;--accent:#5b8def;--accent-text:#0b1220;--soft:#1d2635;--warn:#ff8a80;--ok:#5fd39a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:20px clamp(16px,4vw,40px);background:var(--card);border-bottom:1px solid var(--line)}
+#time{font-size:clamp(2.4rem,7vw,3.6rem);font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1}
+#date{color:var(--muted);margin-top:4px}
+.mag{display:flex;gap:8px;align-items:center}
+.wrap{max-width:1300px;margin:0 auto;padding:16px clamp(16px,4vw,40px) 0}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px;max-width:1300px;margin:0 auto;padding:16px clamp(16px,4vw,40px) 24px}
+section,.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+h2{margin:0 0 12px;font-size:1.05rem;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.muted{color:var(--muted)}.small{font-size:.85rem}
+.err{color:var(--warn)}.ok{color:var(--ok)}
+button,.btn{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--text);padding:8px 12px;border-radius:10px;text-decoration:none;display:inline-block}
+button:hover,.btn:hover{border-color:var(--accent)}
+.primary{background:var(--accent);color:var(--accent-text);border-color:var(--accent);font-weight:600}
+.icon{padding:8px 10px}
+input{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+input:focus,button:focus-visible,.btn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row>input{flex:1 1 140px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{padding:6px 10px;border-radius:999px;font-size:.9rem}
+.chip.on{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+.x{border:none;background:none;color:var(--muted);padding:0 4px;font-size:1.1rem}
+.now{display:flex;align-items:center;gap:14px}
+.now .big{font-size:3rem;font-weight:700;line-height:1}
+.now .emoji{font-size:3rem;line-height:1}
+.hours{display:flex;gap:8px;overflow-x:auto;padding:10px 0}
+.hour{flex:0 0 auto;text-align:center;background:var(--soft);border-radius:12px;padding:8px 10px;min-width:64px}
+.days{width:100%;border-collapse:collapse}
+.days td{padding:6px 4px;border-top:1px solid var(--line)}
+.days td:last-child{text-align:right}
+table.dep{width:100%;border-collapse:collapse;margin-top:8px}
+.dep th{font-size:.8rem;color:var(--muted);text-align:left;font-weight:600;padding:4px}
+.dep td{padding:7px 4px;border-top:1px solid var(--line);vertical-align:top}
+.line{display:inline-block;min-width:2.2em;text-align:center;background:var(--accent);color:var(--accent-text);border-radius:6px;padding:1px 6px;font-weight:700}
+.late{color:var(--warn)}
+.cancel{text-decoration:line-through;color:var(--muted)}
+details{margin-top:10px}summary{cursor:pointer;color:var(--muted)}
+ul.plain{list-style:none;margin:6px 0;padding:0}
+ul.plain li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+pre{white-space:pre-wrap;margin:8px 0 0;font:.85rem/1.5 ui-monospace,Menlo,Consolas,monospace}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div id="time" aria-live="off">--:--:--</div>
+    <div id="date"></div>
+  </div>
+  <div class="mag">
+    <a id="magister" class="btn primary" href="https://accounts.magister.net" target="_blank" rel="noopener">Inloggen bij Magister</a>
+    <button id="magister-set" class="icon" title="Magister-adres van je school instellen" aria-label="Magister-adres instellen">⚙️</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="card">
+    <form id="p-form" class="row">
+      <input id="p-q" placeholder="Zoek een plaats voor het weer (bijv. Zwolle)" aria-label="Plaats zoeken" autocomplete="off">
+      <button class="primary">Zoek</button>
+    </form>
+    <div id="p-results" class="chips"></div>
+  </div>
+</div>
+
+<main>
+  <section id="weather">
+    <h2>Weer <button id="w-loc" class="small" type="button">📍 Mijn locatie</button></h2>
+    <div id="weather-body"><p class="muted">Zoek hierboven een plaats of klik op “Mijn locatie”.</p></div>
+  </section>
+
+  <section id="bus">
+    <h2>Bus <button id="l-reload" class="small" type="button">↻ Ververs</button></h2>
+    <div id="l-chips" class="chips" style="margin-top:0"></div>
+    <div class="row" style="margin:4px 0 8px">
+      <input id="f-line" placeholder="Alleen lijn (bijv. 166)" aria-label="Lijnfilter" style="flex:1 1 110px">
+      <input id="f-dest" placeholder="Richting bevat (bijv. Dordrecht)" aria-label="Richtingfilter">
+    </div>
+    <div id="l-body"><p class="muted">Laden…</p></div>
+    <div class="row" style="margin-top:8px"><a id="l-open" class="btn small" target="_blank" rel="noopener" href="#">↗ Open bron in nieuw tabblad</a></div>
+    <details>
+      <summary>Halte toevoegen</summary>
+      <form id="l-form" class="row" style="margin-top:8px">
+        <input id="l-url" placeholder="Plak de link van een haltepagina (9292 of OVspot)" aria-label="Link" required>
+        <input id="l-name" placeholder="Naam (optioneel)" aria-label="Naam van de halte" style="flex:0 1 150px">
+        <button class="primary">Opslaan</button>
+      </form>
+      <p class="small muted">Zoek je halte op <a href="https://9292.nl" target="_blank" rel="noopener">9292.nl</a> of <a href="https://ovspot.nl" target="_blank" rel="noopener">ovspot.nl</a>, open de haltepagina en kopieer de link uit de adresbalk.</p>
+    </details>
+    <p class="small muted" style="margin-bottom:0">Tijden komen van 9292 / OVspot en verversen elke 30 seconden.</p>
+  </section>
+</main>
+
+<div class="wrap" style="padding-bottom:40px">
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <strong>Werkt het niet?</strong>
+      <button id="diag-btn" type="button">🔧 Test verbinding</button>
+    </div>
+    <pre id="diag" class="muted">Klik op “Test verbinding” om te zien welk onderdeel het probleem is.</pre>
+  </div>
+</div>
+
+<script>
+(function () {
+'use strict';
+var $ = function (s) { return document.querySelector(s); };
+
+/* ---------- hulpjes ---------- */
+var store = {
+  get: function (k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+function el(tag, props) {
+  var n = document.createElement(tag);
+  if (props) Object.keys(props).forEach(function (k) {
+    var v = props[k];
+    if (k === 'class') n.className = v;
+    else if (k.indexOf('on') === 0) n.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) n.setAttribute(k, v === true ? '' : v);
+  });
+  for (var i = 2; i < arguments.length; i++) {
+    [].concat(arguments[i]).forEach(function (kid) {
+      if (kid == null || kid === false) return;
+      n.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+    });
+  }
+  return n;
+}
+function pad(n) { return String(n).padStart(2, '0'); }
+function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+function hm(d) { return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+function r0(x) { return Math.round(x); }
+
+/* netwerk: met time-out en duidelijke foutmeldingen */
+function tfetch(url, ms) {
+  var c = new AbortController();
+  var t = setTimeout(function () { c.abort(); }, ms || 12000);
+  return fetch(url, { signal: c.signal }).then(function (r) { clearTimeout(t); return r; }, function (e) { clearTimeout(t); throw e; });
+}
+function isNet(e) { return !!e && (e.name === 'AbortError' || e.name === 'TypeError'); }
+function why(e) {
+  if (e && e.name === 'AbortError') return 'time-out (geen antwoord binnen 12 seconden)';
+  if (e && e.name === 'TypeError') return 'verbinding geblokkeerd of mislukt';
+  return (e && e.message) || String(e);
+}
+function getJson(url) {
+  return tfetch(url).then(function (r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  });
+}
+function context() {
+  if (location.protocol === 'file:') return 'Je opent het bestand rechtstreeks van je computer. Zet de site online (Netlify) en open die link.';
+  try { if (window.top !== window.self) return 'De pagina staat in een voorbeeldvenster, dat externe sites blokkeert. Open hem in een gewoon browsertabblad via je Netlify-link.'; }
+  catch (e) { return 'De pagina staat in een voorbeeldvenster, dat externe sites blokkeert. Open hem in een gewoon browsertabblad via je Netlify-link.'; }
+  return '';
+}
+
+/* ---------- klok ---------- */
+function tick() {
+  var n = new Date();
+  $('#time').textContent = n.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  $('#date').textContent = cap(n.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
+}
+tick(); setInterval(tick, 1000);
+
+/* ---------- Magister ---------- */
+function magUrl() { return store.get('magisterUrl', 'https://accounts.magister.net'); }
+$('#magister').href = magUrl();
+$('#magister-set').addEventListener('click', function () {
+  var v = prompt('Magister-adres van je school (bijv. https://jouwschool.magister.net).\nLaat leeg om te annuleren.', magUrl());
+  if (!v) return;
+  try {
+    var u = new URL(v.trim());
+    if (u.protocol !== 'https:' || !/(^|\.)magister\.net$/.test(u.hostname)) throw new Error('x');
+    store.set('magisterUrl', u.origin);
+    $('#magister').href = u.origin;
+  } catch (e) { alert('Dat is geen geldig magister.net-adres.'); }
+});
+
+/* ---------- weer ---------- */
+var WMO = {
+  0: ['☀️', 'Helder'], 1: ['🌤️', 'Overwegend helder'], 2: ['⛅', 'Half bewolkt'], 3: ['☁️', 'Bewolkt'],
+  45: ['🌫️', 'Mist'], 48: ['🌫️', 'Rijpmist'], 51: ['🌦️', 'Lichte motregen'], 53: ['🌦️', 'Motregen'], 55: ['🌧️', 'Zware motregen'],
+  56: ['🌧️', 'Ijzel'], 57: ['🌧️', 'Zware ijzel'], 61: ['🌦️', 'Lichte regen'], 63: ['🌧️', 'Regen'], 65: ['🌧️', 'Zware regen'],
+  66: ['🌧️', 'Ijzelregen'], 67: ['🌧️', 'Zware ijzelregen'], 71: ['🌨️', 'Lichte sneeuw'], 73: ['🌨️', 'Sneeuw'], 75: ['❄️', 'Zware sneeuw'],
+  77: ['❄️', 'Korrelsneeuw'], 80: ['🌦️', 'Lichte buien'], 81: ['🌧️', 'Buien'], 82: ['⛈️', 'Zware buien'],
+  85: ['🌨️', 'Sneeuwbuien'], 86: ['❄️', 'Zware sneeuwbuien'], 95: ['⛈️', 'Onweer'], 96: ['⛈️', 'Onweer met hagel'], 99: ['⛈️', 'Zwaar onweer met hagel']
+};
+function wmo(c) { return WMO[c] || ['❔', 'Onbekend']; }
+
+function renderWeather(loc, d) {
+  var c = d.current, w = wmo(c.weather_code);
+  var nowH = c.time.slice(0, 13);
+  var idx = d.hourly.time.findIndex(function (t) { return t.slice(0, 13) >= nowH; });
+  if (idx < 0) idx = 0;
+  var hours = [];
+  for (var i = idx; i < Math.min(idx + 8, d.hourly.time.length); i++) {
+    hours.push(el('div', { class: 'hour' },
+      el('div', { class: 'small muted' }, d.hourly.time[i].slice(11, 16)),
+      el('div', null, wmo(d.hourly.weather_code[i])[0]),
+      el('strong', null, r0(d.hourly.temperature_2m[i]) + '°'),
+      el('div', { class: 'small muted' }, (d.hourly.precipitation_probability[i] == null ? '–' : d.hourly.precipitation_probability[i]) + '%')));
+  }
+  var rows = d.daily.time.map(function (t, i) {
+    var name = i === 0 ? 'Vandaag' : cap(new Date(t + 'T12:00').toLocaleDateString('nl-NL', { weekday: 'long' }));
+    return el('tr', null,
+      el('td', null, name),
+      el('td', null, wmo(d.daily.weather_code[i])[0]),
+      el('td', null, r0(d.daily.temperature_2m_max[i]) + '° / ' + r0(d.daily.temperature_2m_min[i]) + '°'),
+      el('td', { class: 'muted small' }, d.daily.precipitation_sum[i] + ' mm'));
+  });
+  $('#weather-body').replaceChildren(
+    el('p', { class: 'muted', style: 'margin:0 0 8px' }, '📍 ' + loc.name),
+    el('div', { class: 'now' },
+      el('div', { class: 'emoji' }, w[0]),
+      el('div', null,
+        el('div', { class: 'big' }, r0(c.temperature_2m) + '°C'),
+        el('div', null, w[1]),
+        el('div', { class: 'small muted' }, 'Voelt als ' + r0(c.apparent_temperature) + '° · wind ' + r0(c.wind_speed_10m) + ' km/u · neerslag ' + c.precipitation + ' mm'))),
+    el('div', { class: 'hours' }, hours),
+    el('table', { class: 'days' }, el('tbody', null, rows)));
+}
+function weatherUrl(lat, lon) {
+  return 'https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon +
+    '&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,precipitation' +
+    '&hourly=temperature_2m,precipitation_probability,weather_code' +
+    '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto&forecast_days=5';
+}
+function loadWeather(loc) {
+  store.set('loc', loc);
+  var body = $('#weather-body');
+  body.replaceChildren(el('p', { class: 'muted' }, 'Weer laden…'));
+  return getJson(weatherUrl(loc.lat, loc.lon)).then(function (d) { renderWeather(loc, d); })
+    .catch(function (e) {
+      body.replaceChildren(el('p', { class: 'err' }, 'Weer laden mislukt: ' + why(e) + '.'),
+        context() ? el('p', { class: 'small' }, context()) : null,
+        el('p', { class: 'small muted' }, 'Gebruik onderaan “Test verbinding” voor meer informatie.'));
+    });
+}
+$('#w-loc').addEventListener('click', function () {
+  var body = $('#weather-body');
+  if (!navigator.geolocation) { body.replaceChildren(el('p', { class: 'err' }, 'Je browser ondersteunt geen locatie. Zoek hierboven een plaats.')); return; }
+  body.replaceChildren(el('p', { class: 'muted' }, 'Locatie opvragen…'));
+  navigator.geolocation.getCurrentPosition(function (p) {
+    loadWeather({ lat: +p.coords.latitude.toFixed(3), lon: +p.coords.longitude.toFixed(3), name: 'Jouw locatie' });
+  }, function (e) {
+    var msg = e.code === 1 ? 'Geen toestemming voor locatie (of de pagina staat in een voorbeeldvenster).' : 'Locatie niet beschikbaar.';
+    body.replaceChildren(el('p', { class: 'err' }, msg + ' Zoek hierboven een plaats.'), context() ? el('p', { class: 'small' }, context()) : null);
+  }, { timeout: 10000, maximumAge: 600000 });
+});
+
+/* ---------- plaats zoeken (weer + haltes) ---------- */
+$('#p-form').addEventListener('submit', function (ev) {
+  ev.preventDefault();
+  var q = $('#p-q').value.trim(); if (!q) return;
+  var res = $('#p-results');
+  res.replaceChildren(el('span', { class: 'muted small' }, 'Zoeken…'));
+  getJson('https://geocoding-api.open-meteo.com/v1/search?count=5&language=nl&format=json&name=' + encodeURIComponent(q))
+    .then(function (d) {
+      var list = d.results || [];
+      if (!list.length) { res.replaceChildren(el('span', { class: 'muted small' }, 'Geen plaats gevonden.')); return; }
+      res.replaceChildren.apply(res, list.map(function (p) {
+        var label = p.name + (p.admin1 ? ', ' + p.admin1 : '') + (p.country ? ' (' + p.country + ')' : '');
+        return el('button', { class: 'chip', type: 'button', onclick: function () {
+          res.replaceChildren(); $('#p-q').value = '';
+          loadWeather({ lat: p.latitude, lon: p.longitude, name: label });
+        } }, label);
+      }));
+    }).catch(function (e) {
+      res.replaceChildren(el('span', { class: 'err small' }, 'Plaats zoeken mislukt: ' + why(e) + '. ' + context()));
+    });
+});
+
+/* ---------- bus (via eigen Netlify-functie) ---------- */
+var links = store.get('links9292', null);
+if (links === null) {
+  links = [
+    { name: 'Maasdamseweg (9292)', url: 'https://9292.nl/s-gravendeel/bushalte-maasdamseweg' },
+    { name: 'Maasdamseweg (OVspot)', url: 'https://ovspot.nl/halte/s-gravendeel-maasdamseweg' }
+  ];
+  store.set('links9292', links);
+}
+var activeLink = Math.min(+store.get('activeLink', 0) || 0, Math.max(links.length - 1, 0));
+var busData = null;
+var filter = store.get('busFilter', { line: '166', dest: 'dordrecht' });
+$('#f-line').value = filter.line; $('#f-dest').value = filter.dest;
+
+function toDate(t) {
+  var p = t.split(':'), d = new Date();
+  d.setHours(+p[0], +p[1], 0, 0);
+  if (d.getTime() < Date.now() - 10 * 60000) d.setDate(d.getDate() + 1);
+  return d;
+}
+function renderBus() {
+  var body = $('#l-body');
+  if (!busData) return;
+  var now = Date.now();
+  var rows = busData.departures.map(function (r) {
+    var exp = toDate(r.expected || r.planned);
+    var delay = r.expected ? Math.round((toDate(r.expected) - toDate(r.planned)) / 60000) : 0;
+    return { r: r, exp: exp, delay: delay };
+  }).filter(function (x) {
+    if (x.exp.getTime() < now - 60000) return false;
+    if (filter.line && String(x.r.line).toLowerCase() !== filter.line.toLowerCase()) return false;
+    if (filter.dest && x.r.dest.toLowerCase().indexOf(filter.dest.toLowerCase()) === -1) return false;
+    return true;
+  }).sort(function (a, b) { return a.exp - b.exp; }).slice(0, 8);
+  var head = el('p', { class: 'muted', style: 'margin:0' }, '🚏 ' + (busData.stop || (links[activeLink] || {}).name || '') + ' · bijgewerkt ' + hm(new Date(busData.fetched)));
+  if (!rows.length) {
+    body.replaceChildren(head, el('p', { class: 'muted' }, busData.count
+      ? 'Geen bussen die aan je filter (lijn/richting) voldoen. Wis het filter om alles te zien.'
+      : 'Er zijn geen vertrektijden gevonden op die pagina (' + busData.method + ').'));
+    return;
+  }
+  body.replaceChildren(head, el('table', { class: 'dep' },
+    el('thead', null, el('tr', null, el('th', null, 'Lijn'), el('th', null, 'Richting'), el('th', null, 'Vertrek'), el('th', null, 'Over'))),
+    el('tbody', null, rows.map(function (x) {
+      var mins = Math.max(0, Math.round((x.exp - now) / 60000));
+      return el('tr', null,
+        el('td', null, el('span', { class: 'line' }, x.r.line)),
+        el('td', null, x.r.dest),
+        el('td', null, el('strong', null, hm(x.exp)), x.delay > 0 ? el('span', { class: 'late small' }, ' +' + x.delay) : ''),
+        el('td', { class: 'muted' }, mins === 0 ? 'nu' : mins + ' min'));
+    }))));
+}
+function loadBus() {
+  var l = links[activeLink], body = $('#l-body');
+  if (!l) { body.replaceChildren(el('p', { class: 'muted' }, 'Nog geen halte. Voeg er een toe.')); $('#l-open').removeAttribute('href'); return Promise.resolve(); }
+  $('#l-open').href = l.url;
+  return fetch('/.netlify/functions/bus?url=' + encodeURIComponent(l.url), { cache: 'no-store' }).then(function (r) {
+    return r.text().then(function (t) {
+      var j; try { j = JSON.parse(t); } catch (e) { j = null; }
+      if (!j) throw new Error(r.status === 404 ? 'de bus-functie ontbreekt (404). Zet de site online via GitHub, niet via slepen en neerzetten' : 'onverwacht antwoord (HTTP ' + r.status + ')');
+      if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
+      return j;
+    });
+  }).then(function (j) { j.fetched = Date.now(); busData = j; renderBus(); })
+    .catch(function (e) {
+      busData = null;
+      body.replaceChildren(el('p', { class: 'err' }, 'Vertrektijden laden mislukt: ' + why(e) + '.'),
+        el('p', { class: 'small muted' }, 'Probeer “Open bron in nieuw tabblad”, of kies een andere bron hierboven.'));
+    });
+}
+function renderLinks() {
+  var c = $('#l-chips');
+  c.replaceChildren.apply(c, links.map(function (l, i) {
+    return el('span', null,
+      el('button', { class: 'chip' + (i === activeLink ? ' on' : ''), type: 'button', onclick: function () {
+        activeLink = i; store.set('activeLink', i); renderLinks();
+      } }, l.name),
+      el('button', { class: 'x', type: 'button', title: 'Verwijderen', 'aria-label': 'Verwijder ' + l.name, onclick: function () {
+        links.splice(i, 1); store.set('links9292', links);
+        activeLink = Math.min(activeLink, Math.max(links.length - 1, 0)); store.set('activeLink', activeLink);
+        renderLinks();
+      } }, '×'));
+  }));
+  busData = null; $('#l-body').replaceChildren(el('p', { class: 'muted' }, 'Laden…'));
+  loadBus();
+}
+function nameFromUrl(u) {
+  var parts = u.pathname.split('/').filter(Boolean);
+  if (parts[0] === 'en') parts.shift();
+  if (parts[0] === 'halte' && parts[1]) return cap(parts[1].replace(/-/g, ' '));
+  var town = (parts[0] || '').replace(/-/g, ' ');
+  var stop = (parts[1] || '').replace(/^bushalte-|^tramhalte-|^metrostation-/, '').replace(/-/g, ' ');
+  var nm = cap(stop || town || 'Halte');
+  return town && stop ? nm + ', ' + cap(town) : nm;
+}
+$('#l-form').addEventListener('submit', function (ev) {
+  ev.preventDefault();
+  try {
+    var u = new URL($('#l-url').value.trim());
+    if (u.protocol !== 'https:' || !/(^|\.)(9292\.nl|ovspot\.nl)$/.test(u.hostname)) throw new Error('x');
+    links.push({ url: u.origin + u.pathname, name: $('#l-name').value.trim() || nameFromUrl(u) });
+    store.set('links9292', links);
+    activeLink = links.length - 1; store.set('activeLink', activeLink);
+    $('#l-url').value = ''; $('#l-name').value = '';
+    renderLinks();
+  } catch (e) { alert('Dat is geen geldige link. Plak het adres van een haltepagina op 9292.nl of ovspot.nl (begint met https://).'); }
+});
+function onFilter() {
+  filter = { line: $('#f-line').value.trim(), dest: $('#f-dest').value.trim() };
+  store.set('busFilter', filter); renderBus();
+}
+$('#f-line').addEventListener('input', onFilter); $('#f-dest').addEventListener('input', onFilter);
+$('#l-reload').addEventListener('click', loadBus);
+setInterval(function () { if (!document.hidden) loadBus(); }, 30000);
+setInterval(renderBus, 15000);
+
+/* ---------- diagnose ---------- */
+$('#diag-btn').addEventListener('click', function () {
+  var out = $('#diag'), lines = [];
+  var show = function () { out.textContent = lines.join('\n'); };
+  lines.push('Adres: ' + location.href);
+  lines.push('Voorbeeldvenster/bestand: ' + (context() || 'nee, dat is goed'));
+  show();
+  var l = links[activeLink];
+  var tests = [
+    ['Weer (Open-Meteo)', function () { return getJson(weatherUrl(52.37, 4.9)).then(function () { return ''; }); }],
+    ['Plaats zoeken (Open-Meteo)', function () { return getJson('https://geocoding-api.open-meteo.com/v1/search?count=1&name=Zwolle').then(function () { return ''; }); }],
+    ['Bus-functie (' + (l ? l.name : 'geen halte') + ')', function () {
+      if (!l) return Promise.reject(new Error('geen halte gekozen'));
+      return getJson('/.netlify/functions/bus?debug=1&url=' + encodeURIComponent(l.url)).then(function (j) {
+        return ' – gevonden: ' + j.count + ' vertrekken (' + j.method + ')' + (j.count ? '' : '\n    Tekst van de pagina: ' + ((j.debug && j.debug.textSample) || '').slice(0, 300));
+      });
+    }]
+  ];
+  tests.reduce(function (p, t) {
+    return p.then(function () {
+      lines.push('… ' + t[0]); show();
+      return t[1]().then(function (x) { lines[lines.length - 1] = '✓ ' + t[0] + (x || ''); }, function (e) { lines[lines.length - 1] = '✗ ' + t[0] + ': ' + why(e); }).then(show);
+    });
+  }, Promise.resolve()).then(function () { lines.push('Klaar. Stuur mij deze regels als het nog niet werkt.'); show(); });
+});
+
+/* ---------- start ---------- */
+var savedLoc = store.get('loc', null);
+if (savedLoc) loadWeather(savedLoc);
+renderLinks();
+})();
+</script>
+</body>
+</html>
