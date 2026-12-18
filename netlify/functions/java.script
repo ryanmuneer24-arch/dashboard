@@ -1,0 +1,46 @@
+export async function handler(event) {
+  const tpcs = (event.queryStringParameters?.tpcs || '').trim();
+  if (!/^[0-9,]+$/.test(tpcs)) {
+    return { statusCode: 400, body: JSON.stringify({ error: 'Geef tpcs op, bijv. ?tpcs=52580101,52580102' }) };
+  }
+
+  const res = await fetch(`https://v0.ovapi.nl/tpc/${tpcs}`, {
+    headers: { 'User-Agent': 'mijn-dashboard/1.0' }
+  });
+  if (!res.ok) {
+    return { statusCode: res.status, body: JSON.stringify({ error: `OVapi HTTP ${res.status}` }) };
+  }
+
+  const raw = await res.json();
+  const departures = [];
+
+  for (const stopObj of Object.values(raw)) {
+    const passes = stopObj?.Passes || {};
+    for (const p of Object.values(passes)) {
+      if (String(p.LinePlanningNumber) !== '166') continue;
+      if (p.TripStopStatus === 'PASSED') continue;
+
+      const planned = (p.TargetDepartureTime || '').slice(11, 16);
+      const expected = (p.ExpectedDepartureTime || '').slice(11, 16);
+      departures.push({
+        line: String(p.LinePlanningNumber),
+        dest: p.DestinationName50 || '',
+        planned,
+        expected: expected && expected !== planned ? expected : ''
+      });
+    }
+  }
+
+  departures.sort((a, b) => (a.expected || a.planned).localeCompare(b.expected || b.planned));
+
+  return {
+    statusCode: 200,
+    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+    body: JSON.stringify({
+      stop: "'s-Gravendeel, Maasdamseweg (lijn 166)",
+      count: departures.length,
+      method: 'ovapi-tpc',
+      departures
+    })
+  };
+}
